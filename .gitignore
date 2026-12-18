@@ -1,0 +1,22 @@
+# Build output
+Debug/
+Release/
+*.elf
+*.bin
+*.hex
+*.map
+*.o
+*.d
+*.su
+*.cyclo
+
+# CubeIDE / Eclipse
+.metadata/
+.settings/
+*.launch
+
+# macOS
+.DS_Store
+
+# Raw logic analyzer captures
+*.sal
