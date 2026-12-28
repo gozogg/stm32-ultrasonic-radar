@@ -81,6 +81,8 @@ void Error_Handler(void);
 #define SENSOR1_TRIG_GPIO_Port GPIOA
 #define DSI_TOUCH_INT_Pin GPIO_PIN_8
 #define DSI_TOUCH_INT_GPIO_Port GPIOE
+#define SENSOR2_TRIG_Pin GPIO_PIN_12
+#define SENSOR2_TRIG_GPIO_Port GPIOD
 #define VBUS_SENSE_Pin GPIO_PIN_1
 #define VBUS_SENSE_GPIO_Port GPIOG
 #define UCPD_FLT_Pin GPIO_PIN_12

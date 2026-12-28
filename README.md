@@ -56,8 +56,10 @@ The MCU pin idles high and pulses low for about 10 us, which the sensor sees as 
 
 | Signal | MCU pin | Header pin | Timer |
 |---|---|---|---|
-| Sensor 1 trigger | TBD | TBD | TBD |
-| Sensor 1 echo | TBD | TBD | TBD |
+| Sensor 1 trigger | PA4 | TBD | TIM3 |
+| Sensor 1 echo | PE4 | TBD | TIM3 |
+| Sensor 1 trigger | PD12 | TBD | TIM2 |
+| Sensor 1 echo | PB3 | TBD | TIM2 |
 | Debug UART (ST-LINK VCP) | PA9 / PA10 | on-board | USART1 |
 
 ## Build and run

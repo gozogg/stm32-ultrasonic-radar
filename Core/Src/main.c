@@ -22,6 +22,8 @@
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
 #include <stdio.h>
+#include "ultrasonic.h"
+#include "filter.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -41,12 +43,16 @@
 
 /* Private variables ---------------------------------------------------------*/
 
+TIM_HandleTypeDef htim2;
 TIM_HandleTypeDef htim3;
 
 UART_HandleTypeDef huart1;
 
 /* USER CODE BEGIN PV */
-
+ultrasonic_t us1;
+ultrasonic_t us2;
+dist_filter_t f1;
+dist_filter_t f2;
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -56,16 +62,13 @@ static void MX_GPIO_Init(void);
 static void MX_ICACHE_Init(void);
 static void MX_USART1_UART_Init(void);
 static void MX_TIM3_Init(void);
+static void MX_TIM2_Init(void);
 /* USER CODE BEGIN PFP */
 
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
 /* USER CODE BEGIN 0 */
-volatile uint8_t  waiting_fall = 0;
-volatile uint8_t  echo_done = 0;
-volatile uint16_t t_rise = 0;
-volatile uint16_t echo_us = 0;
 
 int _write(int file, char *ptr, int len)
 {
@@ -73,12 +76,21 @@ int _write(int file, char *ptr, int len)
     return len;
 }
 
-void trigger_pulse(void)
+static void read_and_print(const char *name, ultrasonic_t *s, dist_filter_t *f)
 {
-    HAL_GPIO_WritePin(SENSOR1_TRIG_GPIO_Port, SENSOR1_TRIG_Pin, GPIO_PIN_RESET);  /* inverted by BC547 */
-    uint16_t s = (uint16_t)__HAL_TIM_GET_COUNTER(&htim3);
-    while ((uint16_t)(__HAL_TIM_GET_COUNTER(&htim3) - s) < 12);   /* about 10-12 us */
-    HAL_GPIO_WritePin(SENSOR1_TRIG_GPIO_Port, SENSOR1_TRIG_Pin, GPIO_PIN_SET);
+    uint16_t us;
+    switch (ultrasonic_measure(s, &us)) {
+    case ULTRASONIC_OK: {
+    	uint16_t raw = (uint16_t)ultrasonic_us_to_mm(us, ULTRASONIC_DEFAULT_TEMP_X10);
+		uint16_t filt;
+		filter_result_t r = filter_update(f, raw, &filt);
+		printf("%s: %u,%u,%d\r\n", name, raw, filt, (int)r);
+		break; }
+    case ULTRASONIC_NO_OBJECT:   printf("%s: no object\r\n", name);        break;
+    case ULTRASONIC_TOO_CLOSE:   printf("%s: too close\r\n", name);        break;
+    case ULTRASONIC_NO_RESPONSE: printf("%s: not responding\r\n", name);   break;
+    case ULTRASONIC_ECHO_STUCK:  printf("%s: echo stuck high\r\n", name);  break;
+    }
 }
 
 /* USER CODE END 0 */
@@ -118,29 +130,24 @@ int main(void)
   MX_ICACHE_Init();
   MX_USART1_UART_Init();
   MX_TIM3_Init();
+  MX_TIM2_Init();
   /* USER CODE BEGIN 2 */
-  HAL_TIM_IC_Start_IT(&htim3, TIM_CHANNEL_2);
+  ultrasonic_init(&us1, &htim3, TIM_CHANNEL_2,
+                  SENSOR1_TRIG_GPIO_Port, SENSOR1_TRIG_Pin, GPIO_PIN_SET);
+  ultrasonic_init(&us2, &htim2, TIM_CHANNEL_2,
+                  SENSOR2_TRIG_GPIO_Port, SENSOR2_TRIG_Pin, GPIO_PIN_SET);
+  filter_init(&f1, 50, 3);
+  filter_init(&f2, 50, 3);
   /* USER CODE END 2 */
 
   /* Infinite loop */
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-	  	 echo_done = 0;
-		 waiting_fall = 0;
-		 trigger_pulse();
-
-		 uint32_t t0 = HAL_GetTick();
-		 while (!echo_done && (HAL_GetTick() - t0) < 40);   /* about 38 ms max echo */
-
-		 if (echo_done) {
-			 uint32_t mm = ((uint32_t)echo_us * 343U) / 2000U;
-			 printf("echo=%u us, dist=%lu.%lu cm\r\n",
-			            echo_us, mm / 10, mm % 10);
-		 } else {
-			 printf("no echo\r\n");
-		 }
-		 HAL_Delay(60);   /* let the old ping die out */
+	  read_and_print("S1", &us1, &f1);
+	  HAL_Delay(60);
+//	  read_and_print("S2", &us2, &f2);
+//	  HAL_Delay(60);
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -240,6 +247,54 @@ static void MX_ICACHE_Init(void)
   /* USER CODE BEGIN ICACHE_Init 2 */
 
   /* USER CODE END ICACHE_Init 2 */
+
+}
+
+/**
+  * @brief TIM2 Initialization Function
+  * @param None
+  * @retval None
+  */
+static void MX_TIM2_Init(void)
+{
+
+  /* USER CODE BEGIN TIM2_Init 0 */
+
+  /* USER CODE END TIM2_Init 0 */
+
+  TIM_MasterConfigTypeDef sMasterConfig = {0};
+  TIM_IC_InitTypeDef sConfigIC = {0};
+
+  /* USER CODE BEGIN TIM2_Init 1 */
+
+  /* USER CODE END TIM2_Init 1 */
+  htim2.Instance = TIM2;
+  htim2.Init.Prescaler = 47;
+  htim2.Init.CounterMode = TIM_COUNTERMODE_UP;
+  htim2.Init.Period = 65535;
+  htim2.Init.ClockDivision = TIM_CLOCKDIVISION_DIV1;
+  htim2.Init.AutoReloadPreload = TIM_AUTORELOAD_PRELOAD_ENABLE;
+  if (HAL_TIM_IC_Init(&htim2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sMasterConfig.MasterOutputTrigger = TIM_TRGO_RESET;
+  sMasterConfig.MasterSlaveMode = TIM_MASTERSLAVEMODE_DISABLE;
+  if (HAL_TIMEx_MasterConfigSynchronization(&htim2, &sMasterConfig) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  sConfigIC.ICPolarity = TIM_INPUTCHANNELPOLARITY_RISING;
+  sConfigIC.ICSelection = TIM_ICSELECTION_DIRECTTI;
+  sConfigIC.ICPrescaler = TIM_ICPSC_DIV1;
+  sConfigIC.ICFilter = 0;
+  if (HAL_TIM_IC_ConfigChannel(&htim2, &sConfigIC, TIM_CHANNEL_2) != HAL_OK)
+  {
+    Error_Handler();
+  }
+  /* USER CODE BEGIN TIM2_Init 2 */
+
+  /* USER CODE END TIM2_Init 2 */
 
 }
 
@@ -367,7 +422,7 @@ static void MX_GPIO_Init(void)
   HAL_GPIO_WritePin(GPIOE, LED_GREEN_Pin|LED_RED_Pin|UCPD_DBn_Pin|TOF_LPN_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(DSI_RESETn_GPIO_Port, DSI_RESETn_Pin, GPIO_PIN_RESET);
+  HAL_GPIO_WritePin(GPIOD, DSI_RESETn_Pin|SENSOR2_TRIG_Pin, GPIO_PIN_RESET);
 
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(eMMC_RSTn_GPIO_Port, eMMC_RSTn_Pin, GPIO_PIN_RESET);
@@ -401,12 +456,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(TOF_INTN_GPIO_Port, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : DSI_RESETn_Pin */
-  GPIO_InitStruct.Pin = DSI_RESETn_Pin;
+  /*Configure GPIO pins : DSI_RESETn_Pin SENSOR2_TRIG_Pin */
+  GPIO_InitStruct.Pin = DSI_RESETn_Pin|SENSOR2_TRIG_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(DSI_RESETn_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOD, &GPIO_InitStruct);
 
   /*Configure GPIO pin : PD2 */
   GPIO_InitStruct.Pin = GPIO_PIN_2;
@@ -578,20 +633,10 @@ static void MX_GPIO_Init(void)
 
 void HAL_TIM_IC_CaptureCallback(TIM_HandleTypeDef *htim)
 {
-    if (htim->Instance == TIM3 && htim->Channel == HAL_TIM_ACTIVE_CHANNEL_2) {
-        uint16_t v = (uint16_t)HAL_TIM_ReadCapturedValue(htim, TIM_CHANNEL_2);
-        if (!waiting_fall) {
-            t_rise = v;
-            __HAL_TIM_SET_CAPTUREPOLARITY(htim, TIM_CHANNEL_2, TIM_INPUTCHANNELPOLARITY_FALLING);
-            waiting_fall = 1;
-        } else {
-            echo_us = (uint16_t)(v - t_rise);   /* handles counter wraparound */
-            __HAL_TIM_SET_CAPTUREPOLARITY(htim, TIM_CHANNEL_2, TIM_INPUTCHANNELPOLARITY_RISING);
-            waiting_fall = 0;
-            echo_done = 1;
-        }
-    }
+	ultrasonic_on_capture(&us1, htim);
+	ultrasonic_on_capture(&us2, htim);
 }
+
 /* USER CODE END 4 */
 
 /**
