@@ -79,22 +79,22 @@ int _write(int file, char *ptr, int len)
     return len;
 }
 
-static void read_and_print(const char *name, ultrasonic_t *s, dist_filter_t *f)
-{
-    uint16_t us;
-    switch (ultrasonic_measure(s, &us)) {
-    case ULTRASONIC_OK: {
-    	uint16_t raw = (uint16_t)ultrasonic_us_to_mm(us, ULTRASONIC_DEFAULT_TEMP_X10);
-		uint16_t filt;
-		filter_result_t r = filter_update(f, raw, &filt);
-		printf("%s: %u,%u,%d\r\n", name, raw, filt, (int)r);
-		break; }
-    case ULTRASONIC_NO_OBJECT:   printf("%s: no object\r\n", name);        break;
-    case ULTRASONIC_TOO_CLOSE:   printf("%s: too close\r\n", name);        break;
-    case ULTRASONIC_NO_RESPONSE: printf("%s: not responding\r\n", name);   break;
-    case ULTRASONIC_ECHO_STUCK:  printf("%s: echo stuck high\r\n", name);  break;
-    }
-}
+//static void read_and_print(const char *name, ultrasonic_t *s, dist_filter_t *f)
+//{
+//    uint16_t us;
+//    switch (ultrasonic_measure(s, &us)) {
+//    case ULTRASONIC_OK: {
+//    	uint16_t raw = (uint16_t)ultrasonic_us_to_mm(us, ULTRASONIC_DEFAULT_TEMP_X10);
+//		uint16_t filt;
+//		filter_result_t r = filter_update(f, raw, &filt);
+//		printf("%s: %u,%u,%d\r\n", name, raw, filt, (int)r);
+//		break; }
+//    case ULTRASONIC_NO_OBJECT:   printf("%s: no object\r\n", name);        break;
+//    case ULTRASONIC_TOO_CLOSE:   printf("%s: too close\r\n", name);        break;
+//    case ULTRASONIC_NO_RESPONSE: printf("%s: not responding\r\n", name);   break;
+//    case ULTRASONIC_ECHO_STUCK:  printf("%s: echo stuck high\r\n", name);  break;
+//    }
+//}
 
 /* USER CODE END 0 */
 
@@ -136,12 +136,7 @@ int main(void)
   MX_TIM2_Init();
   MX_TIM7_Init();
   /* USER CODE BEGIN 2 */
-//  ultrasonic_init(&us1, &htim3, TIM_CHANNEL_2,
-//                  SENSOR1_TRIG_GPIO_Port, SENSOR1_TRIG_Pin, GPIO_PIN_SET);
-//  ultrasonic_init(&us2, &htim2, TIM_CHANNEL_2,
-//                  SENSOR2_TRIG_GPIO_Port, SENSOR2_TRIG_Pin, GPIO_PIN_SET);
-//  filter_init(&f1, 50, 3);
-//  filter_init(&f2, 50, 3);
+
   /* USER CODE END 2 */
 
   /* Init scheduler */
@@ -158,10 +153,6 @@ int main(void)
   /* USER CODE BEGIN WHILE */
   while (1)
   {
-//	  read_and_print("S1", &us1, &f1);
-//	  HAL_Delay(60);
-//	  read_and_print("S2", &us2, &f2);
-//	  HAL_Delay(60);
 
     /* USER CODE END WHILE */
 

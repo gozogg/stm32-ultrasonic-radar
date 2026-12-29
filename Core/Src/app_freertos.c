@@ -98,10 +98,15 @@ osMessageQueueId_t out_qHandle;
 const osMessageQueueAttr_t out_q_attributes = {
   .name = "out_q"
 };
-/* Definitions for echo_fin */
-osSemaphoreId_t echo_finHandle;
-const osSemaphoreAttr_t echo_fin_attributes = {
-  .name = "echo_fin"
+/* Definitions for echo_fin_1 */
+osSemaphoreId_t echo_fin_1Handle;
+const osSemaphoreAttr_t echo_fin_1_attributes = {
+  .name = "echo_fin_1"
+};
+/* Definitions for echo_fin_2 */
+osSemaphoreId_t echo_fin_2Handle;
+const osSemaphoreAttr_t echo_fin_2_attributes = {
+  .name = "echo_fin_2"
 };
 
 /* Private function prototypes -----------------------------------------------*/
@@ -122,8 +127,11 @@ void MX_FREERTOS_Init(void) {
   /* USER CODE BEGIN RTOS_MUTEX */
   /* add mutexes, ... */
   /* USER CODE END RTOS_MUTEX */
-  /* creation of echo_fin */
-  echo_finHandle = osSemaphoreNew(1, 1, &echo_fin_attributes);
+  /* creation of echo_fin_1 */
+  echo_fin_1Handle = osSemaphoreNew(1, 0, &echo_fin_1_attributes);
+
+  /* creation of echo_fin_2 */
+  echo_fin_2Handle = osSemaphoreNew(1, 0, &echo_fin_2_attributes);
 
   /* USER CODE BEGIN RTOS_SEMAPHORES */
   /* add semaphores, ... */
@@ -171,9 +179,9 @@ void StartSensorTask(void *argument)
   ultrasonic_t *sensors[NUM_SENSORS] = { &us1, &us2 };
 
   ultrasonic_init(&us1, &htim3, TIM_CHANNEL_2,
-                  SENSOR1_TRIG_GPIO_Port, SENSOR1_TRIG_Pin, GPIO_PIN_SET);
+                  SENSOR1_TRIG_GPIO_Port, SENSOR1_TRIG_Pin, GPIO_PIN_SET, echo_fin_1Handle);
   ultrasonic_init(&us2, &htim2, TIM_CHANNEL_2,
-                  SENSOR2_TRIG_GPIO_Port, SENSOR2_TRIG_Pin, GPIO_PIN_SET);
+                  SENSOR2_TRIG_GPIO_Port, SENSOR2_TRIG_Pin, GPIO_PIN_SET, echo_fin_2Handle);
 
   for(;;)
   {

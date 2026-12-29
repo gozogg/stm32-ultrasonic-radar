@@ -18,6 +18,8 @@
 
 #include "main.h"
 #include <stdint.h>
+#include "app_freertos.h"
+//#include "cmsis_os2.h"
 
 /* Tunable limits */
 #define ULTRASONIC_TIMEOUT_MS     45U     /* a bit longer than the ~38 ms max echo */
@@ -41,6 +43,7 @@ typedef struct {
     GPIO_TypeDef      *trig_port;
     uint16_t           trig_pin;
     GPIO_PinState      trig_idle;    /* level when not pulsing */
+    osSemaphoreId_t  done_sem;
 
     /* State shared with the capture interrupt */
     volatile uint8_t   waiting_fall;
@@ -58,7 +61,8 @@ HAL_StatusTypeDef ultrasonic_init(ultrasonic_t *s,
                                   uint32_t channel,
                                   GPIO_TypeDef *trig_port,
                                   uint16_t trig_pin,
-                                  GPIO_PinState trig_idle);
+                                  GPIO_PinState trig_idle,
+								  osSemaphoreId_t echo_fin);
 
 /**
  * Take one blocking measurement. On ULTRASONIC_OK, *width_us holds the echo

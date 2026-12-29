@@ -59,7 +59,8 @@ extern osThreadId_t filterHandle;
 extern osThreadId_t printHandle;
 extern osMessageQueueId_t raw_qHandle;
 extern osMessageQueueId_t out_qHandle;
-extern osSemaphoreId_t echo_finHandle;
+extern osSemaphoreId_t echo_fin_1Handle;
+extern osSemaphoreId_t echo_fin_2Handle;
 
 /* Exported function prototypes -----------------------------------------------*/
 /* USER CODE BEGIN FunctionPrototypes */

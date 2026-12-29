@@ -4,6 +4,7 @@
  */
 
 #include "ultrasonic.h"
+#include "app_freertos.h"
 
 /* ---- helpers: map a TIM_CHANNEL_x to its interrupt, flag and active-channel ---- */
 
@@ -75,7 +76,8 @@ HAL_StatusTypeDef ultrasonic_init(ultrasonic_t *s,
                                   uint32_t channel,
                                   GPIO_TypeDef *trig_port,
                                   uint16_t trig_pin,
-                                  GPIO_PinState trig_idle)
+                                  GPIO_PinState trig_idle,
+								  osSemaphoreId_t echo_fin)
 {
     s->htim      = htim;
     s->channel   = channel;
@@ -87,6 +89,10 @@ HAL_StatusTypeDef ultrasonic_init(ultrasonic_t *s,
     s->echo_done    = 0;
     s->t_rise       = 0;
     s->echo_us      = 0;
+    s->done_sem = echo_fin;
+    if (s->done_sem == NULL) {
+        return HAL_ERROR;
+    }
 
     HAL_GPIO_WritePin(trig_port, trig_pin, trig_idle);
 
@@ -115,22 +121,24 @@ void ultrasonic_on_capture(ultrasonic_t *s, TIM_HandleTypeDef *htim)
                                       TIM_INPUTCHANNELPOLARITY_RISING);
         s->waiting_fall = 0;
         s->echo_done    = 1;
+        osSemaphoreRelease(s->done_sem);
     }
 }
 
 ultrasonic_status_t ultrasonic_measure(ultrasonic_t *s, uint16_t *width_us)
 {
     echo_reset(s);          /* always start from a known state */
+    while (osSemaphoreAcquire(s->done_sem, 0) == osOK) { }   /* drain stale tokens */
     trigger_pulse(s);
 
     uint32_t t0 = HAL_GetTick();
-    while (!s->echo_done) {
-        if ((HAL_GetTick() - t0) >= ULTRASONIC_TIMEOUT_MS) {
+//    while (!s->echo_done) {
+    	if (osSemaphoreAcquire(s->done_sem, ULTRASONIC_TIMEOUT_MS) != osOK) {
             uint8_t started = s->waiting_fall;  /* did the echo ever rise? */
             echo_reset(s);                      /* clean up the half-finished capture */
             return started ? ULTRASONIC_ECHO_STUCK : ULTRASONIC_NO_RESPONSE;
         }
-    }
+//    }
 
     uint16_t w = s->echo_us;
     if (w > ULTRASONIC_MAX_US) return ULTRASONIC_NO_OBJECT;
