@@ -91,6 +91,8 @@ void Error_Handler(void);
 #define UCPD_ADC2_GPIO_Port GPIOF
 #define UCPD_DBn_Pin GPIO_PIN_9
 #define UCPD_DBn_GPIO_Port GPIOE
+#define LED_Pin GPIO_PIN_7
+#define LED_GPIO_Port GPIOA
 #define UCPD_ADC1_Pin GPIO_PIN_0
 #define UCPD_ADC1_GPIO_Port GPIOG
 #define TOF_LPN_Pin GPIO_PIN_14

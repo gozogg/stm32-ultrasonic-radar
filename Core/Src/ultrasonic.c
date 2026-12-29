@@ -149,3 +149,15 @@ uint32_t ultrasonic_us_to_mm(uint16_t echo_us, int32_t temp_c_x10)
     uint64_t num = (uint64_t)echo_us * (uint64_t)c_x100;
     return (uint32_t)((num + 100000ULL) / 200000ULL);   /* rounded */
 }
+
+const char *ultrasonic_status_str(ultrasonic_status_t st)
+{
+    switch (st) {
+    case ULTRASONIC_OK:          return "ok";
+    case ULTRASONIC_NO_OBJECT:   return "no object";
+    case ULTRASONIC_TOO_CLOSE:   return "too close";
+    case ULTRASONIC_NO_RESPONSE: return "not responding";
+    case ULTRASONIC_ECHO_STUCK:  return "echo stuck";
+    default:                     return "unknown";
+    }
+}

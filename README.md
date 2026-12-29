@@ -91,14 +91,6 @@ Results will be added as they are measured.
 
 _Annotated logic analyzer capture: TODO_
 
-### Accuracy vs. tape measure
-
-| True distance (cm) | Mean reading (cm) | Error (cm) | Std. dev. (cm) |
-|---|---|---|---|
-| 10 | TBD | TBD | TBD |
-| 50 | TBD | TBD | TBD |
-| 100 | TBD | TBD | TBD |
-| 200 | TBD | TBD | TBD |
 
 ### Filtering (before / after)
 
@@ -128,7 +120,8 @@ _TBD_
 
 ## Lessons learned
 
-_Notes on bugs hit and how they were debugged (for example: float printf disabled by default in newlib-nano, logic analyzer sample rate too low for a 10 us pulse, 1.8 V logic levels on this board)._
+- When setting up the second sensor, I was getting an issue where I wasn't getting a reading on my logic analyzer, even though I was using the same pins as the first sensor. Ended up being a faulty transmitter when I used a multimeter to test if power was getting supplied to the collector leg and it wasn't.
+- float printf disabled by default in newlib-nano, so I had to add the flag on the compiler
 
 ## Documents
 

@@ -79,4 +79,6 @@ void ultrasonic_on_capture(ultrasonic_t *s, TIM_HandleTypeDef *htim);
  */
 uint32_t ultrasonic_us_to_mm(uint16_t echo_us, int32_t temp_c_x10);
 
+const char *ultrasonic_status_str(ultrasonic_status_t st);
+
 #endif /* ULTRASONIC_H */
